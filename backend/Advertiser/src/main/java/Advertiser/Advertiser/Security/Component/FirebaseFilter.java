@@ -72,9 +72,4 @@ public class FirebaseFilter extends OncePerRequestFilter {
         }
     }
     
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-        String path = request.getRequestURI();
-        return path.startsWith("/customer/");
-    }
 }

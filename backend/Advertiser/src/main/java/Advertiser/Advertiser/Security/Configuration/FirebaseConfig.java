@@ -20,7 +20,7 @@ public class FirebaseConfig {
         try {
             if (FirebaseApp.getApps().isEmpty()) {
                 FileInputStream serviceAccount = new FileInputStream(
-                    "backend/Advertiser/src/main/java/Advertiser/Advertiser/advertiser-7e30f-firebase-adminsdk-fbsvc-91bcbcf8b7.json"
+                    "backend/Advertiser/src/main/java/Advertiser/Advertiser/Security/advertiser-7e30f-firebase-adminsdk-fbsvc-91bcbcf8b7.json"
                 );
 
                 FirebaseOptions options = FirebaseOptions.builder()
