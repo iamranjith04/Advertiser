@@ -50,6 +50,8 @@ public class FirebaseFilter extends OncePerRequestFilter {
             System.out.println("Authenticated user: " + uid);
 
             request.setAttribute("firebaseUid", uid);
+            request.setAttribute("email", decodedToken.getEmail());
+            System.out.println("User email: " + decodedToken.getEmail());
 
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                 uid, 

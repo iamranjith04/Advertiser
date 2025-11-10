@@ -8,8 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-
-import java.io.FileInputStream;
+import org.springframework.core.io.ClassPathResource;
 
 @Configuration
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -19,13 +18,11 @@ public class FirebaseConfig {
     public FirebaseApp initializeFirebase() {
         try {
             if (FirebaseApp.getApps().isEmpty()) {
-                FileInputStream serviceAccount = new FileInputStream(
-                    "backend/Advertiser/src/main/java/Advertiser/Advertiser/Security/advertiser-7e30f-firebase-adminsdk-fbsvc-91bcbcf8b7.json"
-                );
+                ClassPathResource resource = new ClassPathResource("PublicKey.json");
 
                 FirebaseOptions options = FirebaseOptions.builder()
-                        .setCredentials(GoogleCredentials.fromStream(serviceAccount))
-                        .build();
+                .setCredentials(GoogleCredentials.fromStream(resource.getInputStream()))
+                .build();
 
                 FirebaseApp app = FirebaseApp.initializeApp(options);
                 System.out.println("Firebase initialized successfully.");
