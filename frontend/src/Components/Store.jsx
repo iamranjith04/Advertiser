@@ -1,151 +1,301 @@
-import { useEffect, useState} from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-
+import PostCard from "./PostCard";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
-export default function Store(){
-    const [isPosting,setIsPosting]= useState(false);
-    const [profile,setProfile]= useState({ post: [] }); 
-    const [isAddProfile,setIsAddProfile]= useState(false);
-    const navigate= useNavigate();
-    const fetchPosts=async()=>{
-        const token=localStorage.getItem("AdvertiserLoginToken");
-        if(token===null){
-            navigate("/login");
-        }
-        const response = await fetch(`${API_BASE}/store/getProfile`,{
-            method:"GET",
-            headers:{
-                "Authorization":"Bearer "+token
-            }
-        })
-        if(response.ok){
-            const data= await response.json();
-            setProfile(data);
-        }
-        else if(response.status===404){
-            setIsAddProfile(true);
-        }
-        else if(response.status===401){
-            alert("Unauthorized Access, Please login again");
-            navigate("/login");
-        }
-        
-    }
-    useEffect(()=>{fetchPosts();},[]);
+export default function Store() {
+  const [profile, setProfile] = useState({ posts: [] });
+  const [loading, setLoading] = useState(true);
+  const [isPosting, setIsPosting] = useState(false);
+  const [isAddProfile, setIsAddProfile] = useState(false);
+  const navigate = useNavigate();
 
-    const handleNewPost=async(e)=>{
-        e.preventDefault();
-        const token=localStorage.getItem("AdvertiserLoginToken");
-        if(token===null){
-            navigate("/login");
-            return;
-        }
-        console.log(token);
-        const response = await fetch(`${API_BASE}/store/addPost`,{
-            method:"POST",
-            headers:{  
-                "Authorization":"Bearer "+token,
-                "Content-Type": "application/json"
-            },
-            body:JSON.stringify({
-                discountPercentage:e.target[0].value,
-                description:e.target[1].value,  
-                storeName:profile.storeName,
-                validFrom:e.target[2].value,
-                validTo:e.target[3].value,
-                storeAddress:profile.storeAddress,
-                phoneNumber:profile.phoneNumber,
-                SocialMediaUrl:profile.SocialMediaUrl,
-                category:profile.category
-            })
-        })
-        if(response.ok){
-            alert("Post added successfully");
-            setIsPosting(false);
-            const data= await response.json();
-            setProfile(data);
-        }
-        else{
-            alert("Error adding post, please try again");
-        }
+  const getToken = () => localStorage.getItem("AdvertiserLoginToken");
+
+  const safeFetch = async (url, options = {}) => {
+    const token = getToken();
+    if (!token) {
+      navigate("/login");
+      return null;
     }
 
-    const handleAddProfile=async(e)=>{
-        e.preventDefault();
-        const token=localStorage.getItem("AdvertiserLoginToken");   
-        if(token===null){
-            navigate("/login");
-            return;
-        }
-        const response = await fetch(`${API_BASE}/store/addProfile`,{
-            method:"POST",
-            headers:{   
-                "Authorization":"Bearer "+token,
-                "Content-Type": "application/json"
-            },
-            body:JSON.stringify({
-                storeName:e.target[0].value,
-                storeAddress:e.target[1].value,
-                phoneNumber:e.target[2].value,  
-                SocialMediaUrl:e.target[3].value,
-                category:e.target[4].value
-            })
-        })
-        if(response.ok){
-            alert("Profile created successfully");
-            setIsAddProfile(false);
-            const data= await response.json();
-            setProfile(data);
-        }
-        else{
-            alert("Error creating profile, please try again");
-        }
-    
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+
+    if (res.status === 401) {
+      alert("Unauthorized. Login again.");
+      localStorage.removeItem("AdvertiserLoginToken");
+      navigate("/login");
+      return null;
     }
-    return(
-        <>
-            {isAddProfile && <form className="ProfileForm" onSubmit={(e)=>handleAddProfile(e)}>
-                <input type="text" placeholder="Store Name" required/>
-                <input type="text" placeholder="Store Address" required/>
-                <input type="text" placeholder="Phone Number" required/>
-                <input type="text" placeholder="Social Media URL" required/>
-                <select required>
-                    <option value="" disabled selected>Select Category</option>
-                    <option value="FASHION">Clothing</option>  
-                    <option value="GROCERY">Electronics</option>
-                    <option value="HOME_APPLIANCES">Groceries</option>
-                    <option value="BOOKS">Home Decor</option>  
-                    <option value="TOYS">Home Decor</option>
-                    <option value="SPORTS">Home Decor</option>
-                    <option value="BEAUTY">Home Decor</option>
-                    <option value="AUTOMOTIVE">Home Decor</option>
-                    <option value="HEALTHCARE">Home Decor</option>
-                </select>
-                <input type="submit" value="Create Profile"/>
-                </form>}
-            <ul>
-               {profile.post && profile.post.map((ele, index) => (
-                    <li key={index}>
-                        <PostCard postData={ele} /> 
-                    </li>
-                ))}
-            </ul>
-            <button onClick={()=>{setIsPosting(true)}}>+Post</button>
-            {isPosting && <form className="PostingForm" onSubmit={(e)=>handleNewPost(e)}>
-                    <input type="number" placeholder="Discount %" required/><label> % off</label>
-                    <label>Store Name:{profile.storeName}</label>
-                    <input type="text" placeholder="Description" required/>
-                    <label>From:<input type="date" required/></label>
-                    <label>To:<input type="date" required/></label>
-                    <label>Address:{profile.storeAddress}</label>
-                    <label>Contact:{profile.phoneNumber}</label>
-                    <label>Website: {profile.SocialMediaUrl}</label>
-                    <label>Categories:{profile.category}</label>
-                    <input type="submit" value="Post"/>
-                </form>}
-        </>
-    );
-    
+
+    if (res.status === 404) return "NOT_FOUND";
+
+    try {
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+
+  const fetchProfile = useCallback(async () => {
+    setLoading(true);
+    const result = await safeFetch(`${API_BASE}/store/getProfile`, {
+      method: "GET"
+    });
+
+    if (result === "NOT_FOUND") {
+      setIsAddProfile(true);
+      setLoading(false);
+      return;
+    }
+
+    setProfile(result);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  const handleAddProfile = async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+
+    const body = {
+      storeName: form.get("storeName"),
+      address: form.get("address"),
+      phoneNumber: form.get("phoneNumber"),
+      socialMediaUrl: form.get("socialMediaUrl"),
+      category: form.get("category")
+    };
+
+    const result = await safeFetch(`${API_BASE}/store/addProfile`, {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+
+    if (result) {
+      alert("Profile created successfully");
+      setIsAddProfile(false);
+      fetchProfile();
+    }
+  };
+
+  const handleNewPost = async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+
+    const body = {
+      discount: form.get("discount"),
+      description: form.get("description"),
+      fromDate: form.get("validFrom"),
+      toDate: form.get("validTo"),
+      storeName: profile.storeName,
+      address: profile.address,
+      phoneNumber: profile.phoneNumber,
+      socialMediaUrl: profile.socialMediaUrl,
+      category: profile.category
+    };
+
+    const result = await safeFetch(`${API_BASE}/store/newPost`, {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+
+    if (result) {
+      alert("Post added successfully");
+      setIsPosting(false);
+      fetchProfile();
+    }
+  };
+
+  const handleEditPost = async (postId, updatedData) => {
+    const payload = {
+      ...updatedData,
+      storeName: profile.storeName,
+      address: profile.address,
+      phoneNumber: profile.phoneNumber,
+      socialMediaUrl: profile.socialMediaUrl,
+      category: profile.category
+    };
+
+    const url = `${API_BASE}/store/editPost?PostId=${postId}`;
+
+    const result = await safeFetch(url, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    if (result !== null) {
+      alert("Post updated successfully");
+      fetchProfile();
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    if (!confirm("Are you sure you want to delete this post?")) return;
+
+    const url = `${API_BASE}/store/deletePost?PostId=${postId}`;
+
+    const result = await safeFetch(url, {
+      method: "POST"
+    });
+
+    if (result !== null) {
+      alert("Post deleted");
+      fetchProfile();
+    }
+  };
+
+  if (loading) return <div className="store-loading">Loading...</div>;
+
+  return (
+    <div className="store-container">
+      {isAddProfile && (
+        <form className="profile-form" onSubmit={handleAddProfile}>
+          <input 
+            className="profile-input store-name-input"
+            name="storeName" 
+            type="text" 
+            placeholder="Store Name" 
+            required 
+          />
+          
+          <input 
+            className="profile-input store-address-input"
+            name="address" 
+            type="text" 
+            placeholder="Store Address" 
+            required 
+          />
+          
+          <input 
+            className="profile-input phone-number-input"
+            name="phoneNumber" 
+            type="text" 
+            placeholder="Phone Number" 
+            required 
+          />
+          
+          <input 
+            className="profile-input social-media-input"
+            name="socialMediaUrl" 
+            type="text" 
+            placeholder="Social Media URL" 
+            required 
+          />
+
+          <select 
+            className="category-select"
+            name="category" 
+            defaultValue="" 
+            required
+          >
+            <option value="" disabled>Select Category</option>
+            <option value="FASHION">Fashion</option>
+            <option value="ELECTRONICS">Electronics</option>
+            <option value="GROCERY">Grocery</option>
+            <option value="HOME_APPLIANCES">Home Appliances</option>
+            <option value="BOOKS">Books</option>
+            <option value="TOYS">Toys</option>
+            <option value="SPORTS">Sports</option>
+            <option value="BEAUTY">Beauty</option>
+            <option value="AUTOMOTIVE">Automotive</option>
+            <option value="HEALTHCARE">Healthcare</option>
+          </select>
+
+          <input 
+            className="profile-submit-btn"
+            type="submit" 
+            value="Create Profile" 
+          />
+        </form>
+      )}
+
+      <ul className="posts-list">
+        {profile.posts?.length > 0 ? (
+          profile.posts.map((post) => (
+            <li key={post.postId} className="post-list-item">
+              <PostCard
+                postData={post}
+                onEdit={handleEditPost}
+                onDelete={handleDeletePost}
+              />
+            </li>
+          ))
+        ) : (
+          <p className="no-posts-message">No posts yet</p>
+        )}
+      </ul>
+
+      <button 
+        className="new-post-btn"
+        onClick={() => setIsPosting(true)}
+      >
+        + Post
+      </button>
+
+      {isPosting && (
+        <form className="posting-form" onSubmit={handleNewPost}>
+          <input 
+            className="post-input discount-input"
+            name="discount" 
+            type="number" 
+            placeholder="Discount %" 
+            required 
+          />
+          
+          <input 
+            className="post-input description-input"
+            name="description" 
+            type="text" 
+            placeholder="Description" 
+            required 
+          />
+
+          <label className="date-label">
+            Valid From:
+            <input 
+              className="date-input valid-from-input"
+              name="validFrom" 
+              type="date" 
+              required 
+            />
+          </label>
+          
+          <label className="date-label">
+            Valid To:
+            <input 
+              className="date-input valid-to-input"
+              name="validTo" 
+              type="date" 
+              required 
+            />
+          </label>
+
+          <div className="store-info-display">
+            <div className="store-info-item">Store: {profile.storeName}</div>
+            <div className="store-info-item">Address: {profile.address}</div>
+            <div className="store-info-item">Contact: {profile.phoneNumber}</div>
+            <div className="store-info-item">Website: {profile.socialMediaUrl}</div>
+            <div className="store-info-item">Category: {profile.category}</div>
+          </div>
+
+          <input 
+            className="post-submit-btn"
+            type="submit" 
+            value="Post" 
+          />
+        </form>
+      )}
+    </div>
+  );
 }
