@@ -1,7 +1,5 @@
 package Advertiser.Advertiser.Controller;
 
-// import org.springframework.security.core.Authentication;
-// import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,14 +19,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/store")
-@CrossOrigin(origins = "*", allowedHeaders = "*")
+@CrossOrigin(origins = "http://localhost:5173")
 public class StoreController {
     @Autowired
     private StoreServcie storeServcie;
 
+    
+
     @GetMapping("/getProfile")
     public ResponseEntity<?> getProfile(HttpServletRequest request) {
-        //Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String email = (String) request.getAttribute("email");
         if (email == null) {
             return ResponseEntity.status(401).body("Unauthorized: No email found");
@@ -52,8 +51,8 @@ public class StoreController {
         entity.setAddress(body.getAddress());
         entity.setPhoneNumber(body.getPhoneNumber());
         entity.setSocialMediaUrl(body.getSocialMediaUrl());
-
         entity.setCategory(body.getCategory()); 
+
         storeServcie.addProfile(entity);
         return ResponseEntity.ok("Profile added successfully");
     }
@@ -62,7 +61,7 @@ public class StoreController {
     public ResponseEntity<?> newPost(@RequestBody Post body, HttpServletRequest request){
         String email=(String)request.getAttribute("email");
         if(email==null){
-            ResponseEntity.status(401).body("Unauthorized: No email found");
+            return ResponseEntity.status(401).body("Unauthorized: No email found");
         }
         StoreProfile profile=storeServcie.newPost(email, body);
         if(profile==null){
@@ -71,11 +70,11 @@ public class StoreController {
         return ResponseEntity.ok().body(profile);
     }
 
-    @PostMapping("/editPost/{PostId}")
+    @PostMapping("/editPost")
     public ResponseEntity<?> editPost(@RequestBody Post body, HttpServletRequest request, @RequestParam int PostId){
         String email=(String)request.getAttribute("email");
         if(email==null){
-            ResponseEntity.status(401).body("Unauthorized: No email found");
+            return ResponseEntity.status(401).body("Unauthorized: No email found");
         }
         StoreProfile profile=storeServcie.editPost(PostId, email, body);
         if(profile==null){
@@ -83,5 +82,20 @@ public class StoreController {
         }
         return ResponseEntity.ok().body(profile);
     }
+
+    @PostMapping("/deletePost")
+    public ResponseEntity<?> deletePost(HttpServletRequest request, @RequestParam int PostId) {
+        String email=(String)request.getAttribute("email");
+        if(email==null){
+            return ResponseEntity.status(401).body("Unauthorized: No email found");
+        }
+        StoreProfile profile=storeServcie.deletePost(PostId, email);
+        if(profile==null){
+            return ResponseEntity.status(404).body("Profile Not found");
+        }   
+        
+        return ResponseEntity.ok().body(profile);
+    }
+    
     
 }

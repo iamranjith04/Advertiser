@@ -31,6 +31,16 @@ public class FirebaseFilter extends OncePerRequestFilter {
             response.getWriter().write("Service temporarily unavailable");
             return;
         }
+
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        String path = request.getRequestURI();
+        if (path.startsWith("/customer")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         
         String authorizationHeader = request.getHeader("Authorization");
         System.out.println("Authorization Header: " + authorizationHeader);

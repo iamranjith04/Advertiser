@@ -2,7 +2,10 @@ package Advertiser.Advertiser.Database;
 
 import java.time.LocalDate;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,9 +30,11 @@ public class Post {
     private int whistlistCount;
     private String webUrl;
     private String phonenumber;
-    @ManyToOne 
-    @JoinColumn(name = "store_email", referencedColumnName = "email")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "store_profile_id")
+    @JsonIgnore
     private StoreProfile storeProfile;
+    
     public Post() {
     }
     
@@ -125,5 +130,12 @@ public class Post {
     }
     public void setWhistlistCount(int whistlistCount) {
         this.whistlistCount = whistlistCount;
+    }
+    public StoreProfile getStoreProfile() {
+        return storeProfile;
+    }
+
+    public void setStoreProfile(StoreProfile storeProfile) {
+        this.storeProfile = storeProfile;
     }
 }

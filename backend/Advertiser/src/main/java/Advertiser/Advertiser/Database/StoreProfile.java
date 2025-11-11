@@ -1,6 +1,9 @@
 package Advertiser.Advertiser.Database;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
@@ -16,10 +19,12 @@ public class StoreProfile {
     private String SocialMediaUrl;
     private CategoryList category;
 
-    @OneToMany(mappedBy = "storeProfile")
-    List<Post> posts;
+    @OneToMany(mappedBy = "storeProfile", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Post> posts = new ArrayList<>();
+    
     public StoreProfile() {
     }
+    
     public String getEmail() {
         return email;
     }
@@ -63,7 +68,14 @@ public class StoreProfile {
         this.posts = posts;
     }
     
+    
     public void addPost(Post post){
         posts.add(post);
+        post.setStoreProfile(this);  
+    }
+
+    public void removePost(Post post) {
+        posts.remove(post);
+        post.setStoreProfile(null);  
     }
 }

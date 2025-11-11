@@ -5,12 +5,16 @@ import org.springframework.stereotype.Service;
 
 import Advertiser.Advertiser.Database.Post;
 import Advertiser.Advertiser.Database.StoreProfile;
+import Advertiser.Advertiser.Repository.PostRepo;
 import Advertiser.Advertiser.Repository.StoreProfileRepo;
 
 @Service
 public class StoreServcie {
     @Autowired
     private StoreProfileRepo storeProfileRepo;
+
+    @Autowired 
+    private PostRepo postRepo;
 
     public StoreProfile getStoreProfile(String email) {
         System.out.println("Fetching profile for email: " + email);
@@ -34,11 +38,13 @@ public class StoreServcie {
         newPost.setFromDate(post.getFromDate());
         newPost.setToDate(post.getToDate());
         newPost.setSocialMediaUrl(post.getSocialMediaUrl());
-        newPost.setStoreName(post.getStoreName());
         newPost.setWebUrl(post.getWebUrl());
         newPost.setCategory(post.getCategory());
         newPost.setPhonenumber(post.getPhonenumber());
+        newPost.setStoreProfile(profile);
+        postRepo.save(newPost);
         profile.addPost(newPost);
+        storeProfileRepo.save(profile);
         return profile;
     }
 
@@ -49,6 +55,7 @@ public class StoreServcie {
         }
         for(Post editPost:profile.getPosts()){
             if(editPost.getPostId()==Pid){
+                // Simply update the existing post in place
                 editPost.setDiscount(newDetail.getDiscount());
                 editPost.setStoreName(newDetail.getStoreName());
                 editPost.setDescription(newDetail.getDescription());
@@ -56,14 +63,35 @@ public class StoreServcie {
                 editPost.setFromDate(newDetail.getFromDate());
                 editPost.setToDate(newDetail.getToDate());
                 editPost.setSocialMediaUrl(newDetail.getSocialMediaUrl());
-                editPost.setStoreName(newDetail.getStoreName());
                 editPost.setWebUrl(newDetail.getWebUrl());
                 editPost.setCategory(newDetail.getCategory());
                 editPost.setPhonenumber(newDetail.getPhonenumber());
+                postRepo.save(editPost);
                 return profile;
             }
         }
-        return null;
+        return profile;
+    }
+
+    public StoreProfile deletePost(int Pid, String email){
+        StoreProfile profile=storeProfileRepo.findByEmail(email);
+        if(profile==null){
+            return null;
+        }
+        Post postToRemove=null;
+        for(Post deletePost:profile.getPosts()){
+            if(deletePost.getPostId()==Pid){
+                postToRemove=deletePost;
+                break;
+            }
+        }
+        if(postToRemove!=null){
+            profile.removePost(postToRemove);
+            postRepo.delete(postToRemove);
+            storeProfileRepo.save(profile);
+            return profile;
+        }
+        return profile;
     }
     
 }
