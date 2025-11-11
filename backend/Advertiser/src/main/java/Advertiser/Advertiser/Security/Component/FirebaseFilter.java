@@ -33,7 +33,7 @@ public class FirebaseFilter extends OncePerRequestFilter {
         }
         
         String authorizationHeader = request.getHeader("Authorization");
-        
+        System.out.println("Authorization Header: " + authorizationHeader);
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             System.out.println("No valid Authorization header found");
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

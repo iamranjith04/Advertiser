@@ -12,6 +12,7 @@ import Advertiser.Advertiser.Services.StoreServcie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/store")
+@CrossOrigin(origins = "*", allowedHeaders = "*")
 public class StoreController {
     @Autowired
     private StoreServcie storeServcie;
@@ -35,7 +37,7 @@ public class StoreController {
         if(profile==null){
             return ResponseEntity.status(404).body("Profile not found");
         }
-        return ResponseEntity.ok(profile.getPosts());
+        return ResponseEntity.ok(profile);
     }
 
     @PostMapping("/addProfile")
@@ -66,7 +68,7 @@ public class StoreController {
         if(profile==null){
             return ResponseEntity.status(404).body("Profile Not found");
         }
-        return ResponseEntity.ok().body(profile.getPosts());
+        return ResponseEntity.ok().body(profile);
     }
 
     @PostMapping("/editPost/{PostId}")
@@ -79,7 +81,7 @@ public class StoreController {
         if(profile==null){
             return ResponseEntity.status(404).body("Profile Not found");
         }
-        return ResponseEntity.ok().body(profile.getPosts());
+        return ResponseEntity.ok().body(profile);
     }
     
 }
